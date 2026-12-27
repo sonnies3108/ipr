@@ -7,7 +7,7 @@
 * { box-sizing: border-box; }
 body { margin: 0; }
 .wrap { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
-main { padding-top: 32px !important; padding-bottom: 72px !important; }
+main { padding-top: 20px !important; padding-bottom: 72px !important; }
 a { color: var(--berry); }
 h1 { font-size: clamp(1.75rem, 5vw, 2.6rem); line-height: 1.15; margin: 0 0 16px; text-wrap: balance; }
 h2 { font-size: 1.35rem; margin: 40px 0 16px; }
@@ -20,6 +20,40 @@ h2 { font-size: 1.35rem; margin: 40px 0 16px; }
 .brand { font-size: 1.5rem; font-weight: 700; color: var(--cinnamon); text-decoration: none; }
 .top nav { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 20px; }
 .top nav a, .link { padding: 10px 0; color: var(--ink); }
+.sticky { position: sticky; top: 0; z-index: 10; background: var(--paper); }
+html { scroll-padding-top: 84px; }
+.unseen { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
+
+/* Пошук */
+.sticky nav { margin-left: auto; }
+.icon { display: grid; place-items: center; flex: none; width: 46px; padding: 0; border-color: transparent; background: none; color: var(--ink); }
+.icon:hover { background: var(--tint); }
+.search { position: relative; }
+.search-line { display: flex; align-items: center; gap: 4px; }
+.top .search { display: none; flex: 1; max-width: 520px; }
+.top .search-line { border: 1px solid #a48d81; border-radius: 10px; }
+.top .search-line:focus-within { outline: 3px solid var(--orange); outline-offset: 2px; }
+.top .search input { min-height: 44px; border: 0; outline: 0; }
+.top .search .icon { min-height: 44px; }
+.top .found { position: absolute; top: calc(100% + 8px); left: 0; right: 0; max-height: calc(100vh - 100px); overflow-y: auto; padding: 8px; border: 1px solid var(--line); border-radius: 14px; background: var(--paper); box-shadow: 0 12px 32px rgb(51 33 26 / .16); }
+.found-title { margin: 0; padding: 8px; color: var(--muted); font-size: .9rem; }
+.found a { display: flex; align-items: center; gap: 14px; padding: 8px; border-radius: 10px; color: var(--ink); text-decoration: none; }
+.found a:hover { background: var(--tint); }
+.found img { flex: none; width: 60px; height: 60px; border-radius: 10px; object-fit: cover; background: var(--tint); }
+.found img.drawn { padding: 10px; object-fit: contain; }
+.found-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.found .price { white-space: nowrap; }
+.found .found-all { justify-content: center; min-height: 46px; color: var(--berry); font-weight: 600; }
+.search-screen { width: 100%; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; color: inherit; background: var(--paper); overscroll-behavior: contain; }
+.search-screen .search-line { position: sticky; top: 0; z-index: 1; min-height: 68px; padding: 8px 10px; border-bottom: 1px solid var(--line); background: var(--paper); }
+.search-screen .found { padding: 8px 12px; }
+body:has(.search-screen[open]) { overflow: hidden; }
+/* Якщо у браузері вимкнено скрипти, замість лупи видно звичайну форму. */
+@media (scripting: none) {
+  .top .search { display: block; }
+  .search-open { display: none; }
+}
+
 .intro { padding: 16px 0 8px; max-width: 720px; }
 .intro p { font-size: 1.125rem; color: var(--muted); margin: 0 0 24px; }
 
@@ -38,10 +72,23 @@ input, select, textarea { font: inherit; color: inherit; width: 100%; min-height
 
 ul { list-style: none; margin: 0; padding: 0; }
 .nothing { padding: 32px 0; }
-.chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.chips a { display: block; padding: 10px 16px; border-radius: 999px; background: var(--tint); color: var(--ink); text-decoration: none; }
-.chips a:hover { background: var(--line); }
-.chips [aria-current] { background: var(--cinnamon); color: #fff; }
+/* Ряд категорій: на телефоні гортається, на комп'ютері переноситься, щоб було видно всі. */
+.categories { position: relative; display: flex; gap: 8px; margin: 0 -20px; padding: 6px 16px; overflow-x: auto; scrollbar-width: none; }
+.categories::-webkit-scrollbar { display: none; }
+/* Крайній кружечок видно частково: так зрозуміло, що ряд гортається. */
+.categories a { display: block; width: calc((100vw - 16px) / 3.6 - 8px); max-width: 124px; color: var(--ink); font-size: .85rem; line-height: 1.25; text-align: center; text-decoration: none; }
+.categories img { display: block; width: 68px; height: 68px; margin: 0 auto 8px; border-radius: 50%; object-fit: cover; background: var(--tint); box-shadow: 0 0 0 1px var(--line); }
+.categories span { display: block; overflow-wrap: break-word; hyphens: auto; }
+.categories a:hover span { text-decoration: underline; }
+.categories [aria-current] { font-weight: 700; }
+.categories [aria-current] img { box-shadow: 0 0 0 3px var(--paper), 0 0 0 6px var(--berry); }
+img.drawn { padding: 14px; object-fit: contain; }
+
+.catalog-title { font-size: 1.6rem; margin: 24px 0 0; overflow-wrap: anywhere; }
+.reset { margin: 4px 0 0; }
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin: 4px 0 16px; }
+.toolbar p { margin: 0 auto 0 0; }
+.toolbar select { width: auto; border-color: var(--line); }
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 28px 20px; }
 .cards a { display: block; color: inherit; text-decoration: none; }
 .cards a:hover .card-name { text-decoration: underline; }
@@ -86,4 +133,13 @@ dd { margin: 0; white-space: pre-line; }
 @media (max-width: 560px) {
   .cards { grid-template-columns: 1fr 1fr; gap: 20px 12px; }
   .empty img { width: 52px; }
+}
+@media (min-width: 800px) {
+  .top .search { display: block; }
+  .search-open { display: none; }
+  .categories { flex-wrap: wrap; gap: 16px; margin: 0 -8px; padding: 6px 0; }
+  .categories a { width: 124px; font-size: .95rem; }
+  .categories img { width: 96px; height: 96px; }
+  .categories img.drawn { padding: 20px; }
+  .catalog-title { font-size: 2rem; margin-top: 32px; }
 }

@@ -33,8 +33,12 @@ export function createCatalog(db) {
 
   return {
     // Для відвідувачів: лише категорії, у яких є опубліковані пряники.
+    // Фото категорії береться з найновішого її пряника, тож власнику не треба додавати його окремо.
     publicCategories: () => db.prepare(`
-      SELECT c.*, COUNT(*) AS total FROM categories c
+      SELECT c.*, COUNT(*) AS total, (
+        SELECT photo FROM products WHERE category_id = c.id AND published = 1 AND photo IS NOT NULL
+        ORDER BY id DESC LIMIT 1) AS photo
+      FROM categories c
       JOIN products p ON p.category_id = c.id AND p.published = 1
       GROUP BY c.id ORDER BY c.id`).all(),
 

@@ -3,7 +3,41 @@ import { formatPrice } from '../text.js';
 
 export const SORTS = [['new', 'Спершу нові'], ['price-asc', 'Від дешевших'], ['price-desc', 'Від дорожчих']];
 
-export function layout({ title, body, demo = false, nav, bodyClass = '' }) {
+// Тимчасові малюнки, доки в категорії немає жодного фото.
+const DRAWINGS = [
+  [/новий рік|новорічн|різдв|зим/, 'zyma'],
+  [/народж/, 'den-narodzhennia'],
+  [/дитяч|дітей|дітям/, 'dytiachi'],
+  [/букет|квіт/, 'kvity'],
+  [/корпоратив|логотип/, 'lohotyp'],
+];
+
+function drawing(categoryName = '') {
+  const name = categoryName.toLowerCase();
+  const match = DRAWINGS.find(([words]) => words.test(name));
+  return match ? `/static/drawings/${match[1]}.svg` : '/static/pryanyk.svg';
+}
+
+const lens = html`<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5 21 21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`;
+
+const searchForm = ({ q, before, autofocus }) => html`<form class="search" action="/kataloh" role="search">
+<div class="search-line">${before}<input type="search" name="q" value="${q}" maxlength="100" aria-label="Пошук за назвою" placeholder="Знайти пряник" autocomplete="off" enterkeyhint="search" ${autofocus && html`autofocus`}>
+<button class="icon" aria-label="Знайти">${lens}</button></div>
+<div class="found" hidden></div><p class="unseen" role="status"></p></form>`;
+
+// На комп'ютері пошук завжди відкритий у шапці, на телефоні відкривається з лупи на весь екран.
+const shopTop = (q) => html`${searchForm({ q })}
+<nav aria-label="Головне меню"><a href="/kataloh">Каталог</a></nav>
+<button class="icon search-open" type="button" aria-label="Відкрити пошук" aria-haspopup="dialog">${lens}</button>`;
+
+const searchScreen = (q) => html`<dialog class="search-screen" aria-label="Пошук">${searchForm({
+  q,
+  autofocus: true,
+  before: html`<button class="icon search-close" type="button" aria-label="Закрити пошук"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M20 12H4M11 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`,
+})}</dialog>
+<script src="/static/shop.js" defer></script>`;
+
+export function layout({ title, body, demo = false, nav, bodyClass = '', q = '' }) {
   return html`<html lang="uk">
 <head>
 <meta charset="utf-8">
@@ -16,36 +50,39 @@ ${demo && html`<meta name="robots" content="noindex">`}
 <body class="${bodyClass}">
 <a class="skip" href="#main">До змісту</a>
 ${demo && html`<p class="demo">Пробна версія: назви й ціни умовні, замовити ще не можна.</p>`}
-<header class="top"><div class="wrap">
+<header class="top ${!nav && 'sticky'}"><div class="wrap">
 <a class="brand" href="/">і Пряник</a>
-${nav ?? html`<nav aria-label="Головне меню"><a href="/kataloh">Каталог</a></nav>`}
+${nav ?? shopTop(q)}
 </div></header>
 <main id="main" class="wrap">${body}</main>
+${!nav && searchScreen(q)}
 </body></html>`;
 }
 
 function photo(product, sizes = '') {
   return product.photo
     ? html`<img class="photo" src="/photos/${product.photo}" alt="${product.name}" loading="${sizes === 'large' ? 'eager' : 'lazy'}">`
-    : html`<span class="photo empty"><img src="/static/pryanyk.svg" alt=""><span>Фото буде згодом</span></span>`;
+    : html`<span class="photo empty"><img src="${drawing(product.category_name)}" alt=""><span>Фото буде згодом</span></span>`;
 }
 
 const cards = (products) => html`<ul class="cards">${products.map((p) => html`<li>
 <a href="/pryanyk/${p.slug}">${photo(p)}<span class="card-name">${p.name}</span><span class="price">${formatPrice(p.price)}</span></a>
 </li>`)}</ul>`;
 
-const searchBox = (q = '') => html`<label class="field grow"><span>Пошук за назвою</span>
-<input type="search" name="q" value="${q}" maxlength="100" placeholder="Наприклад, сніжинка"></label>`;
+// Ряд категорій: на телефоні гортається пальцем, на комп'ютері видно всі одразу.
+function categoryRow(categories, { current, sort } = {}) {
+  const item = ({ slug, name, photo: file }) => html`<li><a href="${catalogUrl({ category: slug, sort })}" ${slug === current && html`aria-current="page"`}>
+${file ? html`<img src="/photos/${file}" alt="">` : html`<img class="drawn" src="${slug ? drawing(name) : '/static/pryanyk.svg'}" alt="">`}<span>${name}</span></a></li>`;
+  return html`<nav aria-label="Категорії"><ul class="categories">${item({ slug: '', name: 'Усі' })}${categories.map(item)}</ul></nav>`;
+}
 
 export function homePage({ demo, categories, products }) {
   return layout({ demo, body: html`
 <section class="intro">
 <h1>Імбирне печиво, розписане вручну</h1>
 <p>Пряники з Вінниці без штучних консервантів: від простих подарунків до складного розпису.</p>
-<form class="filters" action="/kataloh" role="search">${searchBox()}<button>Знайти</button></form>
 </section>
-${categories.length > 0 && html`<section><h2>Категорії</h2>
-<ul class="chips">${categories.map((c) => html`<li><a href="/kataloh?category=${c.slug}">${c.name}</a></li>`)}</ul></section>`}
+${categories.length > 0 && categoryRow(categories)}
 ${products.length > 0 && html`<section><h2>Нові пряники</h2>${cards(products)}</section>`}` });
 }
 
@@ -60,23 +97,35 @@ function catalogUrl({ category, q, sort, page }) {
 
 export function catalogPage({ demo, categories, category, q, sort, items, total, page, pages }) {
   const here = { category: category?.slug, q, sort };
-  const chip = (slug, name) => html`<li><a href="${catalogUrl({ ...here, category: slug })}" ${slug === category?.slug && html`aria-current="page"`}>${name}</a></li>`;
-  return layout({ demo, title: category?.name ?? 'Каталог', body: html`
-<h1>${category?.name ?? 'Каталог'}</h1>
-<ul class="chips">${chip(undefined, 'Усі')}${categories.map((c) => chip(c.slug, c.name))}</ul>
-<form class="filters" action="/kataloh" role="search">
+  const heading = q ? `Пошук: «${q}»` : category?.name ?? 'Усі пряники';
+  return layout({ demo, q, title: q || category ? heading : 'Каталог', body: html`
+${categoryRow(categories, { current: category?.slug ?? (q ? undefined : ''), sort })}
+<h1 class="catalog-title">${heading}</h1>
+${q && html`<p class="reset">${category && html`У категорії «${category.name}». `}<a href="${catalogUrl({ ...here, q: '' })}">Скинути пошук</a></p>`}
+<form class="toolbar" action="/kataloh">
+<p class="count">Знайдено: ${total}</p>
 ${category && html`<input type="hidden" name="category" value="${category.slug}">`}
-${searchBox(q)}
-<label class="field"><span>Сортування</span><select name="sort">${SORTS.map(([value, name]) => html`<option value="${value}" ${value === sort && html`selected`}>${name}</option>`)}</select></label>
-<button>Показати</button>
+${q && html`<input type="hidden" name="q" value="${q}">`}
+<select name="sort" aria-label="Сортування" autocomplete="off">${SORTS.map(([value, name]) => html`<option value="${value}" ${value === sort && html`selected`}>${name}</option>`)}</select>
+<noscript><button>Показати</button></noscript>
 </form>
-<p class="count" role="status">Знайдено: ${total}</p>
 ${items.length ? cards(items) : html`<p class="nothing">За цим запитом пряників немає. Спробуйте коротше слово або <a href="/kataloh">перегляньте весь каталог</a>.</p>`}
 ${pages > 1 && html`<nav class="pages" aria-label="Сторінки">
 ${page > 1 && html`<a href="${catalogUrl({ ...here, page: page - 1 })}">Попередня</a>`}
 <span>${page} з ${pages}</span>
-${page < pages && html`<a href="${catalogUrl({ ...here, page: page + 1 })}">Наступна</a>`}</nav>`}
-<script src="/static/catalog.js" defer></script>` });
+${page < pages && html`<a href="${catalogUrl({ ...here, page: page + 1 })}">Наступна</a>`}</nav>`}` });
+}
+
+// Підказки пошуку: кілька пряників із фото й ціною.
+export function foundItems({ q, items, total }) {
+  if (!items.length) {
+    return html`<p class="found-title">${q ? 'Такого пряника не знайшлося. Спробуйте коротше слово.' : 'Пряників поки немає.'}</p>`;
+  }
+  return html`<p class="found-title">${q ? `Знайдено: ${total}` : 'Нові пряники'}</p>
+<ul>${items.map((p) => html`<li><a href="/pryanyk/${p.slug}">
+${p.photo ? html`<img src="/photos/${p.photo}" alt="">` : html`<img class="drawn" src="${drawing(p.category_name)}" alt="">`}
+<span class="found-name">${p.name}</span><span class="price">${formatPrice(p.price)}</span></a></li>`)}</ul>
+${total > items.length && html`<a class="found-all" href="${catalogUrl({ q })}">Показати всі: ${total}</a>`}`;
 }
 
 export function productPage({ demo, product }) {

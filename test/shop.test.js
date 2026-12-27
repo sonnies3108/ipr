@@ -38,11 +38,15 @@ test('пошук за назвою: великі літери, частина с
   assert.deepEqual(await find("' OR 1=1 --"), []);
 });
 
-test('пошук, категорія й сортування працюють разом і зберігаються в посиланнях', async (t) => {
+test('пошук, категорія й сортування працюють разом', async (t) => {
   const { get } = await shop(t);
   const { body } = await get(`/kataloh?${new URLSearchParams({ category: 'novyi-rik', q: 'сніж', sort: 'price-asc' })}`);
   assert.deepEqual(names(body), ['Сніжинка мала', 'Сніжинка велика']);
-  assert.match(body, /category=dytiachi&amp;q=[^"]+&amp;sort=price-asc/);
+  // Перехід до іншої категорії скидає пошук, щоб людина не потрапила на порожню сторінку, але зберігає сортування.
+  assert.match(body, /href="\/kataloh\?category=dytiachi&amp;sort=price-asc"/);
+  // Зміна сортування не губить ні пошук, ні категорію.
+  assert.match(body, /type="hidden" name="category" value="novyi-rik"/);
+  assert.match(body, /type="hidden" name="q" value="сніж"/);
 });
 
 test('прихований пряник не видно ніде', async (t) => {
@@ -57,6 +61,56 @@ test('порожня категорія не показується відвід
   const { get, catalog } = await shop(t);
   catalog.createCategory('Великдень');
   assert.ok(!(await get('/')).body.includes('Великдень'));
+});
+
+test('у ряду категорій позначено лише обрану', async (t) => {
+  const { get } = await shop(t);
+  const current = async (url) => [...(await get(url)).body.matchAll(/<a href="([^"]*)" aria-current="page"/g)].map((m) => m[1]);
+  assert.deepEqual(await current('/kataloh'), ['/kataloh']);
+  assert.deepEqual(await current('/kataloh?category=dytiachi'), ['/kataloh?category=dytiachi']);
+  assert.deepEqual(await current(`/kataloh?q=${encodeURIComponent('сніж')}`), []);
+  assert.deepEqual(await current('/'), []);
+});
+
+test('фото категорії береться з найновішого опублікованого пряника, без фото лишається малюнок', async (t) => {
+  const { get, add, kids } = await shop(t);
+  const row = async () => (await get('/')).body.match(/<ul class="categories">.*?<\/ul>/s)[0];
+  assert.match(await row(), /drawings\/dytiachi\.svg/);
+  add(kids, 'Старий', 5000, { photo: 'stare.webp' });
+  add(kids, 'Новий', 5000, { photo: 'nove.webp' });
+  add(kids, 'Без фото', 5000);
+  add(kids, 'Схований', 5000, { photo: 'skhovane.webp', published: 0 });
+  const html = await row();
+  assert.match(html, /photos\/nove\.webp/);
+  assert.doesNotMatch(html, /stare|skhovane|dytiachi\.svg/);
+});
+
+test('кожен тимчасовий малюнок справді існує', async (t) => {
+  const { get, catalog } = await startApp(t);
+  for (const name of ['Новий рік і Різдво', 'День народження', 'Дитячі', 'Свята й букети', 'Корпоративні та з логотипом', 'Інше']) {
+    catalog.createProduct(product({ category_id: catalog.createCategory(name), name }));
+  }
+  const drawings = new Set([...(await get('/')).body.matchAll(/class="drawn" src="([^"]+)"/g)].map((m) => m[1]));
+  assert.equal(drawings.size, 6);
+  for (const url of drawings) assert.equal((await get(url)).statusCode, 200, url);
+});
+
+test('підказки пошуку: до шести пряників, ціна, посилання на решту', async (t) => {
+  const { get, add, kids } = await shop(t);
+  const find = async (q) => (await get(`/poshuk?${new URLSearchParams({ q })}`)).body;
+  const winter = await find('СНІЖ');
+  assert.match(winter, /Знайдено: 2/);
+  assert.match(winter, /href="\/pryanyk\/snizhynka-mala"/);
+  assert.match(winter, /90\u00a0грн/);
+  assert.doesNotMatch(winter, /Показати всі/);
+  assert.match(await find(''), /Нові пряники/);
+  assert.match(await find('ракета'), /не знайшлося/);
+  assert.doesNotMatch(await find('таємний'), /Таємний/);
+  for (let i = 0; i < 7; i++) add(kids, `<b>Зірка ${i}`, 5000);
+  const stars = await find('зірка');
+  assert.equal(stars.match(/<li>/g).length, 6);
+  assert.match(stars, /Показати всі: 7/);
+  assert.ok(!stars.includes('<b>'));
 });
 
 test('довгий каталог ділиться на сторінки без втрат і повторів', async (t) => {
@@ -82,7 +136,7 @@ test('дивні адреси дають зрозумілу відповідь, 
     const status = (await get(url)).statusCode;
     assert.ok(status === 404 || status === 403 || status === 400, `${url}: ${status}`);
   }
-  for (const url of ['/kataloh?page=-1', '/kataloh?page=abc', '/kataloh?sort=constructor', '/kataloh?q=a&q=b', '/kataloh?sort=a&sort=b']) {
+  for (const url of ['/kataloh?page=-1', '/kataloh?page=abc', '/kataloh?sort=constructor', '/kataloh?q=a&q=b', '/kataloh?sort=a&sort=b', '/poshuk', '/poshuk?q=a&q=b']) {
     assert.equal((await get(url)).statusCode, 200, url);
   }
 });
