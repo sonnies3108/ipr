@@ -1,0 +1,101 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { product, startApp } from './helpers.js';
+
+const names = (html) => [...html.matchAll(/card-name">([^<]*)</g)].map((m) => m[1]);
+
+async function shop(t) {
+  const ctx = await startApp(t);
+  const winter = ctx.catalog.createCategory('Новий рік');
+  const kids = ctx.catalog.createCategory('Дитячі');
+  const add = (category_id, name, price, over) => ctx.catalog.createProduct(product({ category_id, name, price, ...over }));
+  add(winter, 'Сніжинка велика', 9000);
+  add(winter, 'Сніжинка мала', 1000);
+  add(kids, 'Ведмедик', 12000);
+  add(kids, 'Таємний пряник', 500, { published: 0 });
+  return { ...ctx, winter, kids, add };
+}
+
+test('каталог показує опубліковані пряники, спершу нові', async (t) => {
+  const { get } = await shop(t);
+  assert.deepEqual(names((await get('/kataloh')).body), ['Ведмедик', 'Сніжинка мала', 'Сніжинка велика']);
+});
+
+test('сортування за ціною порівнює числа, а не текст', async (t) => {
+  const { get } = await shop(t);
+  const cheap = ['Сніжинка мала', 'Сніжинка велика', 'Ведмедик'];
+  assert.deepEqual(names((await get('/kataloh?sort=price-asc')).body), cheap);
+  assert.deepEqual(names((await get('/kataloh?sort=price-desc')).body), cheap.toReversed());
+});
+
+test('пошук за назвою: великі літери, частина слова, кілька слів у будь-якому порядку', async (t) => {
+  const { get } = await shop(t);
+  const find = async (q) => names((await get(`/kataloh?${new URLSearchParams({ q })}`)).body);
+  assert.deepEqual(await find('СНІЖ'), ['Сніжинка мала', 'Сніжинка велика']);
+  assert.deepEqual(await find('велика сніжинка'), ['Сніжинка велика']);
+  assert.deepEqual(await find('ракета'), []);
+  assert.deepEqual(await find('%'), []);
+  assert.deepEqual(await find("' OR 1=1 --"), []);
+});
+
+test('пошук, категорія й сортування працюють разом і зберігаються в посиланнях', async (t) => {
+  const { get } = await shop(t);
+  const { body } = await get(`/kataloh?${new URLSearchParams({ category: 'novyi-rik', q: 'сніж', sort: 'price-asc' })}`);
+  assert.deepEqual(names(body), ['Сніжинка мала', 'Сніжинка велика']);
+  assert.match(body, /category=dytiachi&amp;q=[^"]+&amp;sort=price-asc/);
+});
+
+test('прихований пряник не видно ніде', async (t) => {
+  const { get } = await shop(t);
+  for (const url of ['/', '/kataloh', '/kataloh?category=dytiachi', `/kataloh?q=${encodeURIComponent('таємний')}`]) {
+    assert.ok(!(await get(url)).body.includes('Таємний пряник'), url);
+  }
+  assert.equal((await get('/pryanyk/taiemnyi-prianyk')).statusCode, 404);
+});
+
+test('порожня категорія не показується відвідувачам', async (t) => {
+  const { get, catalog } = await shop(t);
+  catalog.createCategory('Великдень');
+  assert.ok(!(await get('/')).body.includes('Великдень'));
+});
+
+test('довгий каталог ділиться на сторінки без втрат і повторів', async (t) => {
+  const { get, add, kids } = await shop(t);
+  for (let i = 0; i < 27; i++) add(kids, `Зірка ${i}`, 5000);
+  const pages = await Promise.all([1, 2].map(async (page) => names((await get(`/kataloh?sort=price-asc&page=${page}`)).body)));
+  assert.deepEqual(pages.map((p) => p.length), [24, 6]);
+  assert.equal(new Set(pages.flat()).size, 30);
+});
+
+test('сторінка пряника показує ціну й склад, небезпечний текст екранується', async (t) => {
+  const { get, add, kids } = await shop(t);
+  add(kids, 'Кіт', 12050, { description: '<script>alert(1)</script>', allergens: 'Глютен' });
+  const { body } = await get('/pryanyk/kit');
+  assert.match(body, /120,50/);
+  assert.match(body, /Глютен/);
+  assert.ok(!body.includes('<script>alert'));
+});
+
+test('дивні адреси дають зрозумілу відповідь, а не збій', async (t) => {
+  const { get } = await shop(t);
+  for (const url of ['/nema', '/kataloh?category=nema', '/pryanyk/nema', '/static/../package.json', '/photos/..%2fshop.db']) {
+    const status = (await get(url)).statusCode;
+    assert.ok(status === 404 || status === 403 || status === 400, `${url}: ${status}`);
+  }
+  for (const url of ['/kataloh?page=-1', '/kataloh?page=abc', '/kataloh?sort=constructor', '/kataloh?q=a&q=b', '/kataloh?sort=a&sort=b']) {
+    assert.equal((await get(url)).statusCode, 200, url);
+  }
+});
+
+test('внутрішня помилка не показує подробиць', async (t) => {
+  const { app, get } = await startApp(t);
+  app.catalog.publicCategories = () => { throw new Error('секретна подробиця'); };
+  const response = await get('/');
+  assert.equal(response.statusCode, 500);
+  assert.ok(!response.body.includes('секретна'));
+});
+
+test('перевірка стану сайту відповідає', async (t) => {
+  const { get } = await startApp(t);
+  assert.deepEqual((await get('/health')).json(), { ok: true });
+});
