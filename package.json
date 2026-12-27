@@ -9,6 +9,7 @@
   "scripts": {
     "start": "node src/server.js",
     "test": "node --test \"test/*.test.js\"",
+    "setup": "npm run seed && npm run create-owner",
     "create-owner": "node scripts/create-owner.js",
     "seed": "node scripts/seed-demo.js",
     "backup": "node scripts/backup.js"
