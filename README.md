@@ -64,5 +64,5 @@ npm run backup        # копія зараз; під час роботи сай
 ## Картинки головної сторінки
 
 Чоловічок і спеції в `public/art` намальовані кодом із папки `art`. Щоб перемалювати їх після змін у `art/scene.glsl`: `node art/render.js`
-(потрібні `npm ci` без `--omit=dev` і `npx playwright install chromium`). Логотип (`lohotyp.webp`, `nazva.webp`) вирізано з файла Софії.
+(потрібні `npm ci` без `--omit=dev` і `npx playwright install chromium`). Логотип (`lohotyp.webp`, `nazva.webp`) вирізано з файла логотипа.
 Шрифти в `public/fonts` мають вільну ліцензію OFL.
