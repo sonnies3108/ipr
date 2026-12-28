@@ -37,7 +37,15 @@ const searchScreen = (q) => html`<dialog class="search-screen" aria-label="По�
 })}</dialog>
 <script src="/static/shop.js" defer></script>`;
 
-export function layout({ title, body, demo = false, nav, bodyClass = '', q = '' }) {
+const INSTAGRAM = 'https://www.instagram.com/ipryanik.vn/';
+
+const siteFooter = html`<footer class="footer"><div class="wrap">
+<img src="/static/art/lohotyp.webp" width="132" height="132" alt="і Пряник, студія печива" loading="lazy">
+<p>Студія імбирного печива<br>Вінниця</p>
+<nav aria-label="Меню внизу"><a href="/kataloh">Усі пряники</a><a href="${INSTAGRAM}" rel="noopener">Instagram</a></nav>
+</div></footer>`;
+
+export function layout({ title, body, demo = false, nav, bodyClass = '', q = '', head, wide = false }) {
   return html`<html lang="uk">
 <head>
 <meta charset="utf-8">
@@ -46,15 +54,17 @@ ${demo && html`<meta name="robots" content="noindex">`}
 <title>${title ? `${title} | і Пряник` : 'і Пряник: імбирне печиво ручної роботи, Вінниця'}</title>
 <link rel="icon" href="/static/pryanyk.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/static/site.css">
+${head}
 </head>
 <body class="${bodyClass}">
 <a class="skip" href="#main">До змісту</a>
 ${demo && html`<p class="demo">Пробна версія: назви й ціни умовні, замовити ще не можна.</p>`}
 <header class="top ${!nav && 'sticky'}"><div class="wrap">
-<a class="brand" href="/">і Пряник</a>
+<a class="brand" href="/"><img src="/static/art/nazva.webp" width="481" height="157" alt="і Пряник"></a>
 ${nav ?? shopTop(q)}
 </div></header>
-<main id="main" class="wrap">${body}</main>
+<main id="main" class="${wide ? 'wide' : 'wrap'}">${body}</main>
+${!nav && siteFooter}
 ${!nav && searchScreen(q)}
 </body></html>`;
 }
@@ -76,14 +86,51 @@ ${file ? html`<img src="/photos/${file}" alt="">` : html`<img class="drawn" src=
   return html`<nav aria-label="Категорії"><ul class="categories">${item({ slug: '', name: 'Усі' })}${categories.map(item)}</ul></nav>`;
 }
 
+// Спеції вилітають із чоловічка. Місце кожної на сцені задає її клас у home.css.
+const FLYING = ['korytsia', 'bodian', 'apelsyn', 'imbyr', 'muskat', 'kardamon', 'hvozdyka', 'kvitka', 'hvozdyka two', 'kvitka two', 'bodian two'];
+const SPICES = [
+  ['imbyr', 'Імбир', 'пекучий і свіжий, від нього й назва'],
+  ['korytsia', 'Кориця', 'солодка й тепла, як кухня взимку'],
+  ['hvozdyka', 'Гвоздика', 'густа й пряна, досить дрібки'],
+  ['kardamon', 'Кардамон', 'з легкою лимонною прохолодою'],
+  ['muskat', 'Мускатний горіх', 'м’який і трохи деревний'],
+  ['bodian', 'Бодян', 'зірка із солодким анісовим духом'],
+  ['apelsyn', 'Апельсин', 'цедра, що пахне святом'],
+];
+
+const hero = html`<section class="hero"><div class="wrap">
+<div class="stage">
+<svg class="aroma" viewBox="0 0 300 200" aria-hidden="true">${['M70 195c-34-32 30-54 2-92S72 42 58 8', 'M150 190c-36-34 34-56 0-96s18-58 0-90', 'M230 195c-30-32 34-54 4-92s16-58 8-95'].map((d) => html`<path pathLength="1" d="${d}"/>`)}</svg>
+<button class="man" type="button" aria-label="Випустити спеції ще раз" disabled>
+<img src="/static/art/cholovichok.webp" width="860" height="1060" alt="Пряничний чоловічок" fetchpriority="high"><img class="sniff" src="/static/art/vdykh.webp" width="860" height="1060" alt=""></button>
+<ul class="spices" aria-hidden="true">${FLYING.map((name) => html`<li class="${name}"><span><img src="/static/art/${name.split(' ')[0]}.webp" alt=""></span></li>`)}</ul>
+</div>
+<div class="hello">
+<h1>Пряники, що пахнуть святом</h1>
+<p class="script">імбирне печиво ручної роботи</p>
+<p>Печемо й розписуємо у Вінниці, без штучних консервантів.</p>
+<p class="actions"><a class="button" href="/kataloh">Обрати пряник</a><a class="more" href="#aromat">Чим вони пахнуть</a></p>
+</div></div>
+<canvas aria-hidden="true"></canvas></section>`;
+
 export function homePage({ demo, categories, products }) {
-  return layout({ demo, body: html`
-<section class="intro">
-<h1>Імбирне печиво, розписане вручну</h1>
-<p>Пряники з Вінниці без штучних консервантів: від простих подарунків до складного розпису.</p>
-</section>
-${categories.length > 0 && categoryRow(categories)}
-${products.length > 0 && html`<section><h2>Нові пряники</h2>${cards(products)}</section>`}` });
+  return layout({
+    demo,
+    wide: true,
+    bodyClass: 'home',
+    head: html`<link rel="stylesheet" href="/static/home.css"><script src="/static/home.js" defer></script>`,
+    body: html`${hero}
+${categories.length > 0 && html`<section class="wrap block">${categoryRow(categories)}</section>`}
+${products.length > 0 && html`<section class="wrap block"><h2>Нові пряники</h2>${cards(products)}</section>`}
+<section class="scents" id="aromat"><div class="wrap"><h2>Чим пахне пряник</h2>
+<ul>${SPICES.map(([file, name, note]) => html`<li><img src="/static/art/${file}.webp" alt="" loading="lazy"><h3>${name}</h3><p>${note}</p></li>`)}</ul></div></section>
+<section class="ways"><div class="wrap">
+<div><h2>Розпис вручну</h2><p>Майстри розписують кожен пряник: від простого малюнка до складного візерунка.</p></div>
+<div><h2>Друк логотипа</h2><p>Пряники з вашим логотипом для команди, клієнтів чи події.</p></div>
+<div><h2>Майстер-класи для дітей</h2><p>Діти самі розписують пряники. День і деталі узгоджуємо з вами.</p></div>
+<p class="ask"><a class="button light" href="${INSTAGRAM}" rel="noopener">Написати в Instagram</a></p>
+</div></section>`,
+  });
 }
 
 function catalogUrl({ category, q, sort, page }) {

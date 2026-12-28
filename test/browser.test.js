@@ -130,3 +130,55 @@ test('ноутбук: видно всі категорії, пошук відк�
   await page.keyboard.press('Enter');
   await page.getByRole('heading', { name: 'Серце: Весілля' }).waitFor();
 });
+
+async function openHome(t, options) {
+  const { app } = await startApp(t);
+  const url = await app.listen({ port: 0, host: '127.0.0.1' });
+  const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH });
+  t.after(() => browser.close());
+  const page = await browser.newPage(options);
+  const problems = [];
+  page.on('pageerror', (error) => problems.push(error.message));
+  page.on('console', (message) => message.type() === 'error' && problems.push(message.text()));
+  t.after(() => assert.deepEqual(problems, []));
+  await page.goto(url);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  const spices = () => page.locator('.spices img').evaluateAll((all) => all.map((img) => ({
+    loaded: img.naturalWidth > 0, seen: Number(getComputedStyle(img).opacity), at: Math.round(img.getBoundingClientRect().left),
+  })));
+  return { page, spices };
+}
+
+for (const [device, viewport] of [['телефон', { width: 375, height: 700 }], ['ноутбук', { width: 1366, height: 768 }]]) {
+  test(`${device}: спеції вилітають із чоловічка, а дотик повторює це`, async (t) => {
+    const { page, spices } = await openHome(t, { viewport });
+    const man = page.getByRole('button', { name: 'Випустити спеції ще раз' });
+    // Переводимо годинник рухів, щоб не чекати й не залежати від швидкості комп'ютера.
+    const at = async (ms) => {
+      await page.locator('.hero.play').waitFor();
+      await page.evaluate((time) => document.getAnimations().forEach((a) => { a.pause(); a.currentTime = time; }), ms);
+      return spices();
+    };
+    for (const spice of await at(1000)) assert.deepEqual([spice.loaded, spice.seen], [true, 0]);
+    const landed = await at(3500);
+    assert.ok(landed.every((spice) => spice.seen === 1));
+    assert.ok(new Set(landed.map((spice) => spice.at)).size > 8, 'спеції розлетілися по різних місцях');
+    await man.click();
+    await page.locator('.hero.again').waitFor();
+    assert.ok((await at(300)).every((spice) => spice.seen === 0), 'після дотику все починається спочатку');
+    assert.ok((await at(3000)).every((spice) => spice.seen === 1));
+  });
+}
+
+test('без анімацій і без скриптів головна одразу показує готову сцену', async (t) => {
+  for (const options of [{ reducedMotion: 'reduce' }, { javaScriptEnabled: false }]) {
+    const { page, spices } = await openHome(t, options);
+    if (options.reducedMotion) {
+      await page.waitForLoadState();
+      assert.ok((await spices()).every((spice) => spice.seen === 1));
+      assert.equal(await page.evaluate(() => document.getAnimations().length), 0);
+    }
+    assert.ok(await page.getByRole('img', { name: 'Пряничний чоловічок' }).isVisible());
+    assert.ok(await page.getByRole('link', { name: 'Обрати пряник' }).isVisible());
+  }
+});

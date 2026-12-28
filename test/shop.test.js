@@ -153,3 +153,23 @@ test('перевірка стану сайту відповідає', async (t) 
   const { get } = await startApp(t);
   assert.deepEqual((await get('/health')).json(), { ok: true });
 });
+
+test('усі картинки, шрифти й файли головної справді існують', async (t) => {
+  const { get } = await shop(t);
+  const { body } = await get('/');
+  const css = (await get('/static/site.css')).body;
+  const files = new Set([
+    ...[...body.matchAll(/(?:src|href)="(\/static\/[^"]+)"/g)].map((m) => m[1]),
+    ...[...css.matchAll(/url\("([^"]+)"\)/g)].map((m) => `/static/${m[1]}`),
+  ]);
+  assert.ok(files.size > 15);
+  for (const url of files) assert.equal((await get(url)).statusCode, 200, url);
+});
+
+test('головна відкривається і з порожнім каталогом', async (t) => {
+  const { get } = await startApp(t);
+  const { statusCode, body } = await get('/');
+  assert.equal(statusCode, 200);
+  assert.match(body, /class="hero"/);
+  assert.doesNotMatch(body, /Нові пряники/);
+});

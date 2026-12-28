@@ -1,0 +1,118 @@
+/* Головна: сцена з пряничним чоловічком. Час усіх рухів рахується від --burst, миті, коли вилітають спеції. */
+.hero { --burst: 1.5s; position: relative; overflow: clip; background: radial-gradient(circle at 72% 45%, #fff6ee 0, #fce6e6 34%, var(--rose) 70%); }
+.hero::after { content: ""; position: absolute; inset: auto 0 -1px; height: clamp(28px, 5vw, 72px); background: var(--paper); clip-path: ellipse(75% 100% at 40% 100%); }
+.hero .wrap { display: grid; align-items: center; }
+.hello { position: relative; z-index: 3; }
+.hello h1 { font-size: clamp(2.2rem, 5.2vw, 4.2rem); line-height: 1.05; margin: 0; }
+.hello p { margin: 12px 0 0; font-size: 1.125rem; }
+.hello .script { margin-top: 6px; font: clamp(1.6rem, 3vw, 2.4rem)/1.2 "Marck Script", cursive; color: var(--berry); }
+.hello .actions { flex-wrap: wrap; gap: 8px 24px; margin-top: 24px; }
+.hello .button { padding: 13px 32px; font-size: 1.125rem; }
+.more { padding: 10px 0; color: var(--ink); }
+
+.stage { container-type: inline-size; position: relative; aspect-ratio: 1; width: 100%; }
+.man { position: absolute; z-index: 1; left: 23%; top: 17%; width: 54%; min-height: 0; padding: 0; border: 0; border-radius: 40%; background: none; transform-origin: 50% 95%; -webkit-tap-highlight-color: transparent; }
+.man:hover { background: none; }
+.man:disabled { cursor: default; }
+.man img { display: block; width: 100%; height: auto; }
+.man .sniff { position: absolute; inset: 0; opacity: 0; }
+.stage::before { content: ""; position: absolute; left: 28%; top: 78%; width: 46%; height: 5%; border-radius: 50%; background: radial-gradient(closest-side, rgb(110 40 30 / .34), transparent); }
+.aroma { position: absolute; left: 25%; top: -7%; width: 50%; fill: none; stroke: #fff; stroke-width: 9; stroke-linecap: round; opacity: .8; }
+.hero canvas { position: absolute; z-index: 2; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+
+/* Кінцеві місця спецій: зсув від живота чоловічка в частках ширини сцени. */
+.spices { position: absolute; z-index: 2; left: 50%; top: 52%; pointer-events: none; }
+.spices li, .spices span { position: absolute; left: 0; top: 0; }
+.spices li { translate: calc(var(--x) * 1cqw) 0; }
+.spices span { translate: 0 calc(var(--y) * 1cqw); }
+.spices img { display: block; width: calc(var(--w) * 1cqw); max-width: none; margin: -50% 0 0 -50%; rotate: var(--r); }
+.spices span { width: calc(var(--w) * 1cqw); }
+.spices .korytsia { --x: -37; --y: -27; --w: 17; --r: -18deg; --d: 0s; }
+.spices .bodian { --x: 35; --y: -33; --w: 20; --r: 10deg; --d: .06s; }
+.spices .apelsyn { --x: 41; --y: 17; --w: 27; --r: 8deg; --d: .12s; }
+.spices .imbyr { --x: -40; --y: 14; --w: 25; --r: -8deg; --d: .18s; }
+.spices .muskat { --x: 27; --y: 41; --w: 19; --r: 6deg; --d: .24s; }
+.spices .kardamon { --x: -29; --y: 38; --w: 18; --r: -14deg; --d: .3s; }
+.spices .hvozdyka { --x: 19; --y: -46; --w: 6.5; --r: 38deg; --d: .1s; }
+.spices .kvitka { --x: -21; --y: -45; --w: 12; --r: 0deg; --d: .2s; }
+.spices .hvozdyka.two { --x: -47; --y: -6; --w: 6; --r: -62deg; --d: .28s; }
+.spices .kvitka.two { --x: 46; --y: -9; --w: 9; --r: 30deg; --d: .34s; }
+.spices .bodian.two { --x: -4; --y: 39; --w: 8; --r: 40deg; --d: .38s; }
+
+.block { padding-top: 32px; }
+.block h2, .scents h2 { font-size: clamp(1.7rem, 3.5vw, 2.4rem); margin: 0 0 20px; }
+.scents { margin-top: 72px; padding: 56px 0; background: var(--cream); }
+.scents ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(136px, 1fr)); gap: 32px 20px; }
+.scents li { text-align: center; }
+.scents img { display: block; width: 100%; height: 104px; object-fit: contain; }
+.scents h3 { margin: 14px 0 2px; font-size: 1.15rem; }
+.scents p { margin: 0; line-height: 1.35; text-wrap: balance; }
+.ways { padding: 56px 0; background: var(--berry); color: #fff; }
+.ways .wrap { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); gap: 28px 48px; }
+.ways h2 { margin: 0 0 8px; font-size: 1.6rem; }
+.ways p { margin: 0; }
+.ways .ask { grid-column: 1 / -1; }
+.light { background: #fff; color: var(--berry); }
+.light:hover { background: var(--rose); }
+
+@media (min-width: 800px) {
+  .hero .wrap { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 32px; min-height: min(640px, calc(100vh - 110px)); }
+  .hello { grid-area: 1 / 1; padding-bottom: 40px; }
+  .stage { grid-area: 1 / 2; max-width: min(600px, calc(100vh - 130px)); margin: 0 auto; }
+}
+@media (max-width: 799px) {
+  .stage { width: min(92vw, 56vh); min-width: 270px; margin: 4px auto -8px; }
+  .hello { padding-bottom: 60px; text-align: center; }
+  .hello .actions { justify-content: center; margin-top: 18px; }
+}
+
+/* Рух. Без нього сторінка одразу показує готову сцену. */
+@media (prefers-reduced-motion: no-preference) {
+  /* Чекаємо, доки завантажаться картинки; якщо щось пішло не так, сцена однаково з'явиться. */
+  @media (scripting: enabled) { .hero:not(.play) .stage { animation: appear 0s 4s both; } }
+  .play .man { animation: jump-in .8s both, breathe .75s calc(var(--burst) - .7s), sway 5s calc(var(--burst) + 1.4s) ease-in-out infinite; }
+  .again .man { animation-name: none, breathe, sway; }
+  .play .sniff { animation: sniff .7s calc(var(--burst) - .65s); }
+  .play .stage::before { animation: appear .4s .3s both; }
+  .again .stage::before { animation: none; }
+  .play .spices li { animation: fly-x 1.15s calc(var(--burst) + var(--d)) cubic-bezier(.1, .75, .3, 1) both; }
+  .play .spices span { animation: fly-y 1.15s calc(var(--burst) + var(--d)) both; }
+  .play .spices img { animation: grow 1.15s calc(var(--burst) + var(--d)) cubic-bezier(.2, .7, .3, 1) both, bob 4.6s calc(var(--burst) + 1.2s + var(--d) * 4) ease-in-out infinite alternate; }
+  .play .aroma path { stroke-dasharray: .55 1.6; animation: rise 3.6s calc(var(--burst) + .3s) linear infinite both; }
+  .play .aroma path:nth-child(2) { animation-delay: calc(var(--burst) + 1.3s); }
+  .play .aroma path:nth-child(3) { animation-delay: calc(var(--burst) + 2.2s); }
+  .away * { animation-play-state: paused !important; }
+}
+@keyframes appear { from { opacity: 0; } to { opacity: 1; } }
+@keyframes jump-in {
+  0% { opacity: 0; transform: translateY(60%) scale(.5) rotate(-14deg); }
+  45% { opacity: 1; transform: translateY(-9%) scale(.96, 1.06) rotate(4deg); }
+  70% { transform: translateY(0) scale(1.07, .92); }
+  86% { transform: scale(.98, 1.03); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes breathe {
+  60% { transform: scale(1.05, 1.07); }
+  80% { transform: scale(1.06, 1.08); animation-timing-function: ease-in; }
+  93% { transform: scale(1.09, .9); }
+}
+@keyframes sway { 25% { transform: rotate(-2deg); } 75% { transform: rotate(2deg); } }
+@keyframes sniff { 0%, 100% { opacity: 0; } 12%, 94% { opacity: 1; } }
+@keyframes fly-x { from { translate: 0 0; } }
+/* Спершу вгору, потім донизу на своє місце. */
+@keyframes fly-y {
+  from { translate: 0 0; animation-timing-function: cubic-bezier(.1, .7, .4, 1); }
+  45% { translate: 0 calc(var(--y) * 1cqw - 6cqw); animation-timing-function: cubic-bezier(.45, 0, .4, 1); }
+}
+@keyframes grow {
+  from { opacity: 0; scale: .05; rotate: calc(var(--r) - 300deg); }
+  8% { opacity: 1; }
+  50% { scale: 1.3; }
+}
+@keyframes bob { to { transform: translateY(-9%) rotate(7deg); } }
+@keyframes rise {
+  0% { stroke-dashoffset: .56; opacity: 0; }
+  25% { opacity: 1; }
+  70% { opacity: .9; }
+  100% { stroke-dashoffset: -1.05; opacity: 0; }
+}

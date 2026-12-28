@@ -1,31 +1,45 @@
+@font-face { font-family: "Yeseva One"; font-weight: 400; font-display: swap; src: url("fonts/yeseva-one-cyrillic-400-normal.woff2") format("woff2"); unicode-range: U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116; }
+@font-face { font-family: "Yeseva One"; font-weight: 400; font-display: swap; src: url("fonts/yeseva-one-latin-400-normal.woff2") format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212; }
+@font-face { font-family: "Marck Script"; font-weight: 400; font-display: swap; src: url("fonts/marck-script-cyrillic-400-normal.woff2") format("woff2"); unicode-range: U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116; }
+@font-face { font-family: "Marck Script"; font-weight: 400; font-display: swap; src: url("fonts/marck-script-latin-400-normal.woff2") format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212; }
+@font-face { font-family: "Nunito"; font-weight: 200 1000; font-display: swap; src: url("fonts/nunito-cyrillic-wght-normal.woff2") format("woff2"); unicode-range: U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116; }
+@font-face { font-family: "Nunito"; font-weight: 200 1000; font-display: swap; src: url("fonts/nunito-latin-wght-normal.woff2") format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212; }
 :root {
-  --ink: #33211a; --muted: #75594c; --line: #e4d9d3; --paper: #fff; --tint: #f7f1ee;
-  --berry: #9c1f52; --berry-dark: #7c1540; --cinnamon: #a8612f; --orange: #f0912d;
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+  --ink: #3f1d10; --muted: #7a5748; --line: #f0d9dc; --paper: #fff; --tint: #fdf0f1; --rose: #f9d9df; --cream: #fff3dc;
+  --berry: #a32a5e; --berry-dark: #7f1c47; --cinnamon: #8c6239; --orange: #f0912d;
+  --display: "Yeseva One", Georgia, serif;
+  font-family: Nunito, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
   line-height: 1.5; color: var(--ink); background: var(--paper);
 }
 * { box-sizing: border-box; }
 body { margin: 0; }
 .wrap { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
-main { padding-top: 20px !important; padding-bottom: 72px !important; }
+main.wrap { padding-top: 20px; padding-bottom: 72px; }
 a { color: var(--berry); }
+h1, h2, h3 { font-family: var(--display); font-weight: 400; }
 h1 { font-size: clamp(1.75rem, 5vw, 2.6rem); line-height: 1.15; margin: 0 0 16px; text-wrap: balance; }
 h2 { font-size: 1.35rem; margin: 40px 0 16px; }
 :focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
 .skip { position: absolute; left: -999px; }
 .skip:focus { left: 8px; top: 8px; background: var(--paper); padding: 8px; }
-.demo { margin: 0; padding: 8px 20px; text-align: center; font-size: .9rem; background: var(--ink); color: #fff; }
+.demo { margin: 0; padding: 8px 20px; text-align: center; font-size: .9rem; background: var(--berry); color: #fff; }
 .top { border-bottom: 1px solid var(--line); }
 .top .wrap { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 20px; min-height: 68px; }
-.brand { font-size: 1.5rem; font-weight: 700; color: var(--cinnamon); text-decoration: none; }
+.brand img { display: block; width: auto; height: 56px; }
 .top nav { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 20px; }
 .top nav a, .link { padding: 10px 0; color: var(--ink); }
 .sticky { position: sticky; top: 0; z-index: 10; background: var(--paper); }
 html { scroll-padding-top: 84px; }
 .unseen { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
 
+.footer { background: var(--rose); }
+.footer .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 32px; padding-top: 32px; padding-bottom: 32px; }
+.footer p { margin: 0; }
+.footer nav { display: flex; flex-wrap: wrap; gap: 0 24px; margin-left: auto; }
+.footer a { padding: 10px 0; color: var(--ink); }
+
 /* Пошук */
-.sticky nav { margin-left: auto; }
+.sticky .wrap > nav { margin-left: auto; }
 .icon { display: grid; place-items: center; flex: none; width: 46px; padding: 0; border-color: transparent; background: none; color: var(--ink); }
 .icon:hover { background: var(--tint); }
 .search { position: relative; }
@@ -57,7 +71,7 @@ body:has(.search-screen[open]) { overflow: hidden; }
 .intro { padding: 16px 0 8px; max-width: 720px; }
 .intro p { font-size: 1.125rem; color: var(--muted); margin: 0 0 24px; }
 
-button, .button { font: inherit; font-weight: 600; min-height: 46px; padding: 10px 20px; border-radius: 10px; border: 1px solid var(--berry); background: var(--berry); color: #fff; cursor: pointer; text-decoration: none; display: inline-block; }
+button, .button { font: inherit; font-weight: 600; min-height: 46px; padding: 10px 24px; border-radius: 99px; border: 1px solid var(--berry); background: var(--berry); color: #fff; cursor: pointer; text-decoration: none; display: inline-block; }
 button:hover, .button:hover { background: var(--berry-dark); }
 .quiet { background: var(--paper); color: var(--berry); border-color: var(--line); }
 .quiet:hover { background: var(--tint); }
@@ -94,7 +108,7 @@ img.drawn { padding: 14px; object-fit: contain; }
 .cards a:hover .card-name { text-decoration: underline; }
 .card-name { display: block; margin-top: 12px; overflow-wrap: anywhere; }
 .price { font-weight: 700; }
-.photo { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 14px; background: var(--tint); }
+.photo { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 24px; background: var(--tint); }
 .empty { display: grid; place-content: center; justify-items: center; gap: 10px; color: var(--muted); font-size: .9rem; }
 .empty img { width: 72px; }
 .pages { display: flex; justify-content: center; gap: 20px; margin-top: 40px; }
